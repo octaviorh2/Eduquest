@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { pool } from '../db.js';
+import { pool, recargarVidasSiCorresponde } from '../db.js';
 
 const router = Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'eduquest_clave_secreta_jwt_2026';
@@ -91,6 +91,8 @@ router.post('/login', async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Credenciales inválidas. Contraseña incorrecta.' });
     }
 
+    usuarioDb.vidas = await recargarVidasSiCorresponde(usuarioDb.id);
+
     const usuario = {
       id: usuarioDb.id,
       nombre: usuarioDb.nombre,
@@ -131,6 +133,8 @@ router.get('/perfil', async (req: Request, res: Response) => {
 
     const token = authHeader.split(' ')[1];
     const decoded: any = jwt.verify(token, JWT_SECRET);
+
+    await recargarVidasSiCorresponde(decoded.id);
 
     const [usuarios]: any = await pool.query(
       'SELECT id, nombre, correo, rol, nombre_institucion, experiencia_total, vidas, gemas, dias_racha, etapa_actual FROM usuarios WHERE id = ?',

@@ -3,19 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import DuoButton from '../../landing/components/DuoButton';
 import Mascot from '../../landing/components/Mascot';
-import { 
-  Heart, 
-  Sparkles, 
-  Flame, 
-  Zap, 
-  LogOut, 
-  Play, 
-  CheckCircle2, 
-  XCircle, 
-  Lightbulb, 
+import Confetti from '../components/Confetti';
+import RankingPanel, { type EstudianteRanking } from '../components/RankingPanel';
+import {
+  Heart,
+  Sparkles,
+  Flame,
+  Zap,
+  LogOut,
+  Play,
+  CheckCircle2,
+  XCircle,
+  Lightbulb,
   ArrowRight,
   RotateCcw,
-  BookOpen
+  BookOpen,
+  Clock
 } from 'lucide-react';
 
 interface Materia {
@@ -40,12 +43,10 @@ interface PreguntaJuego {
   id: string;
   enunciado: string;
   puntos: number;
-  explicacion_formativa: string;
   pista?: string;
   opciones: {
     id: string;
     texto: string;
-    es_correcta: boolean;
   }[];
 }
 
@@ -67,10 +68,16 @@ export default function EstudiantePage() {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState<string | null>(null);
   const [respuestaComprobada, setRespuestaComprobada] = useState(false);
   const [esCorrecta, setEsCorrecta] = useState(false);
+  const [opcionCorrectaId, setOpcionCorrectaId] = useState<string | null>(null);
+  const [explicacionFormativa, setExplicacionFormativa] = useState('');
   const [mostrarPista, setMostrarPista] = useState(false);
   const [xpAcumuladaJuego, setXpAcumuladaJuego] = useState(0);
   const [vidasJuego, setVidasJuego] = useState(usuario?.vidas ?? 5);
   const [juegoTerminado, setJuegoTerminado] = useState(false);
+
+  // Ranking de estudiantes
+  const [ranking, setRanking] = useState<EstudianteRanking[]>([]);
+  const [cargandoRanking, setCargandoRanking] = useState(true);
 
   // Cargar ruta académica del backend
   useEffect(() => {
@@ -93,6 +100,51 @@ export default function EstudiantePage() {
     cargarRuta();
   }, [etapaSeleccionada]);
 
+  // Sincronizar vidas/racha reales (con recarga pasiva aplicada en el backend)
+  useEffect(() => {
+    async function sincronizarPerfil() {
+      if (!usuario) return;
+      try {
+        const res = await fetch(`${API_BASE}/estudiante/progreso/${usuario.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.perfil) {
+            actualizarUsuarioLocal({
+              vidas: data.perfil.vidas,
+              experiencia_total: data.perfil.experiencia_total,
+              gemas: data.perfil.gemas,
+              dias_racha: data.perfil.dias_racha
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Error al sincronizar perfil del estudiante:', err);
+      }
+    }
+
+    sincronizarPerfil();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usuario?.id]);
+
+  // Cargar tabla de líderes
+  useEffect(() => {
+    async function cargarRanking() {
+      setCargandoRanking(true);
+      try {
+        const res = await fetch(`${API_BASE}/estudiante/ranking`);
+        if (res.ok) {
+          setRanking(await res.json());
+        }
+      } catch (err) {
+        console.error('Error al cargar el ranking:', err);
+      } finally {
+        setCargandoRanking(false);
+      }
+    }
+
+    cargarRanking();
+  }, []);
+
   const handleCerrarSesion = () => {
     logout();
     navigate('/');
@@ -100,6 +152,10 @@ export default function EstudiantePage() {
 
   // Iniciar Trivia
   const handleIniciarNivel = async (nivel: Nivel) => {
+    if ((usuario?.vidas ?? 0) <= 0) {
+      alert('Te quedaste sin vidas. Se recarga 1 vida cada 30 minutos, ¡vuelve pronto!');
+      return;
+    }
     try {
       const res = await fetch(`${API_BASE}/estudiante/trivia-juego/${nivel.id}`);
       if (res.ok) {
@@ -111,6 +167,8 @@ export default function EstudiantePage() {
           setOpcionSeleccionada(null);
           setRespuestaComprobada(false);
           setEsCorrecta(false);
+          setOpcionCorrectaId(null);
+          setExplicacionFormativa('');
           setMostrarPista(false);
           setXpAcumuladaJuego(0);
           setVidasJuego(usuario?.vidas ?? 5);
@@ -124,20 +182,35 @@ export default function EstudiantePage() {
     }
   };
 
-  // Comprobar respuesta
-  const handleComprobarRespuesta = () => {
+  // Comprobar respuesta: la corrección se valida siempre en el servidor,
+  // así nunca viaja al navegador cuál opción es la correcta antes de responder.
+  const handleComprobarRespuesta = async () => {
     if (!opcionSeleccionada) return;
     const preguntaActual = preguntasJuego[indicePregunta];
-    const op = preguntaActual.opciones.find((o) => o.id === opcionSeleccionada);
-    const correcta = Boolean(op?.es_correcta);
 
-    setEsCorrecta(correcta);
-    setRespuestaComprobada(true);
+    try {
+      const res = await fetch(`${API_BASE}/estudiante/comprobar-respuesta`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preguntaId: preguntaActual.id, opcionId: opcionSeleccionada })
+      });
 
-    if (correcta) {
-      setXpAcumuladaJuego((prev) => prev + preguntaActual.puntos);
-    } else {
-      setVidasJuego((prev) => Math.max(0, prev - 1));
+      if (!res.ok) return;
+      const data = await res.json();
+      const correcta = Boolean(data.esCorrecta);
+
+      setEsCorrecta(correcta);
+      setOpcionCorrectaId(data.opcionCorrectaId ?? null);
+      setExplicacionFormativa(data.explicacionFormativa ?? '');
+      setRespuestaComprobada(true);
+
+      if (correcta) {
+        setXpAcumuladaJuego((prev) => prev + preguntaActual.puntos);
+      } else {
+        setVidasJuego((prev) => Math.max(0, prev - 1));
+      }
+    } catch (err) {
+      console.error('Error al comprobar la respuesta:', err);
     }
   };
 
@@ -148,11 +221,14 @@ export default function EstudiantePage() {
       setOpcionSeleccionada(null);
       setRespuestaComprobada(false);
       setEsCorrecta(false);
+      setOpcionCorrectaId(null);
+      setExplicacionFormativa('');
       setMostrarPista(false);
     } else {
       // Finalizar trivia y guardar en MySQL
       setJuegoTerminado(true);
       if (usuario && nivelEnJuego) {
+        const vidasPerdidas = Math.max(0, (usuario.vidas ?? 5) - vidasJuego);
         try {
           const res = await fetch(`${API_BASE}/estudiante/completar-trivia`, {
             method: 'POST',
@@ -163,7 +239,8 @@ export default function EstudiantePage() {
               xpGanada: xpAcumuladaJuego,
               aprobada: vidasJuego > 0,
               preguntasCorrectas: Math.round(xpAcumuladaJuego / 10),
-              preguntasTotales: preguntasJuego.length
+              preguntasTotales: preguntasJuego.length,
+              vidasPerdidas
             })
           });
 
@@ -172,10 +249,17 @@ export default function EstudiantePage() {
             if (data.usuario) {
               actualizarUsuarioLocal({
                 experiencia_total: data.usuario.experiencia_total,
+                vidas: data.usuario.vidas,
                 gemas: data.usuario.gemas,
                 dias_racha: data.usuario.dias_racha
               });
             }
+          }
+
+          // Refrescar tabla de líderes con la nueva experiencia
+          const resRanking = await fetch(`${API_BASE}/estudiante/ranking`);
+          if (resRanking.ok) {
+            setRanking(await resRanking.json());
           }
         } catch (err) {
           console.error('Error al registrar trivia completada en backend:', err);
@@ -242,9 +326,17 @@ export default function EstudiantePage() {
         </div>
       </header>
 
+      {/* Aviso de vidas agotadas */}
+      {(usuario?.vidas ?? 5) <= 0 && (
+        <div className="bg-rose-50 border-b-2 border-rose-200 px-4 py-2 text-center text-xs font-black text-rose-600 flex items-center justify-center gap-2">
+          <Clock className="w-3.5 h-3.5" />
+          Sin vidas por ahora. Se recarga 1 vida cada 30 minutos.
+        </div>
+      )}
+
       {/* 2. Contenido Principal: Mapa de Ruta o Modal de Trivia en Vivo */}
-      <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6">
-        
+      <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-start">
+        <div>
         {/* Selector de Etapa Académica */}
         <div className="bg-white rounded-3xl border-2 border-b-4 border-slate-200 p-4 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
@@ -332,6 +424,7 @@ export default function EstudiantePage() {
                               variant="green"
                               size="sm"
                               className="w-full flex items-center justify-center gap-2"
+                              disabled={(usuario?.vidas ?? 5) <= 0}
                               onClick={() => handleIniciarNivel(nivel)}
                             >
                               <Play className="w-3.5 h-3.5 fill-current" />
@@ -347,6 +440,9 @@ export default function EstudiantePage() {
             })}
           </div>
         )}
+        </div>
+
+        <RankingPanel ranking={ranking} cargando={cargandoRanking} usuarioId={usuario?.id} />
       </main>
 
       {/* 3. MODAL DE JUEGO DE TRIVIA EN PANTALLA COMPLETA */}
@@ -423,10 +519,12 @@ export default function EstudiantePage() {
                   estiloBorde = 'border-[#1CB0F6] bg-sky-50 text-[#1899D6]';
                 }
 
+                const esLaCorrecta = opcionCorrectaId === op.id;
+
                 if (respuestaComprobada) {
-                  if (op.es_correcta) {
+                  if (esLaCorrecta) {
                     estiloBorde = 'border-[#58CC02] bg-emerald-50 text-[#46A302]';
-                  } else if (seleccionada && !op.es_correcta) {
+                  } else if (seleccionada && !esLaCorrecta) {
                     estiloBorde = 'border-rose-500 bg-rose-50 text-rose-700';
                   }
                 }
@@ -439,10 +537,10 @@ export default function EstudiantePage() {
                     className={`w-full text-left p-4 rounded-2xl border-2 border-b-4 font-bold text-sm sm:text-base transition-all flex items-center justify-between cursor-pointer active:translate-y-0.5 ${estiloBorde}`}
                   >
                     <span>{op.texto}</span>
-                    {respuestaComprobada && op.es_correcta && (
+                    {respuestaComprobada && esLaCorrecta && (
                       <CheckCircle2 className="w-5 h-5 text-[#58CC02] shrink-0" />
                     )}
-                    {respuestaComprobada && seleccionada && !op.es_correcta && (
+                    {respuestaComprobada && seleccionada && !esLaCorrecta && (
                       <XCircle className="w-5 h-5 text-rose-500 shrink-0" />
                     )}
                   </button>
@@ -492,7 +590,7 @@ export default function EstudiantePage() {
                     </div>
                     {/* Explicación Formativa */}
                     <p className="text-xs font-bold max-w-md text-slate-700">
-                      <strong>Feedback pedagógico:</strong> {preguntaActual.explicacion_formativa}
+                      <strong>Feedback pedagógico:</strong> {explicacionFormativa}
                     </p>
                   </div>
 
@@ -515,7 +613,8 @@ export default function EstudiantePage() {
       {/* 4. MODAL DE RESUMEN FINAL AL TERMINAR LA TRIVIA */}
       {juegoTerminado && nivelEnJuego && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl border-2 border-b-[6px] border-slate-200 p-8 max-w-md w-full text-center shadow-2xl animate-scale-up">
+          <div className="relative bg-white rounded-3xl border-2 border-b-[6px] border-slate-200 p-8 max-w-md w-full text-center shadow-2xl animate-scale-up overflow-hidden">
+            {vidasJuego > 0 && <Confetti />}
             <div className="flex justify-center mb-3">
               <Mascot size="md" expression={vidasJuego > 0 ? 'excited' : 'happy'} />
             </div>

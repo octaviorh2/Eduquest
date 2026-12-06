@@ -11,13 +11,118 @@ export const pool = mysql.createPool({
   database: process.env.DB_NAME || 'eduquest_db',
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  // El servidor MySQL guarda sus DATETIME en UTC (hora del sistema del contenedor Docker),
+  // pero Node puede ejecutarse en una zona horaria local distinta (p. ej. America/Bogota, UTC-5).
+  // Sin fijar 'Z' aquí, mysql2 interpretaría esos valores como hora local y los desfasaría varias
+  // horas al convertirlos a objetos Date, rompiendo cualquier cálculo de tiempo transcurrido en JS.
+  timezone: 'Z'
 });
+
+export const VIDAS_MAXIMAS = 5;
+export const MINUTOS_POR_RECARGA = 30;
+
+// Recarga pasiva de vidas: 1 vida cada 30 minutos hasta el máximo de 5.
+// Se calcula de forma perezosa (al consultar perfil/progreso) para no requerir un cron.
+export async function recargarVidasSiCorresponde(usuarioId: string): Promise<number> {
+  const [filas]: any = await pool.query(
+    'SELECT vidas, ultima_recarga_vidas FROM usuarios WHERE id = ?',
+    [usuarioId]
+  );
+  if (filas.length === 0) return 0;
+
+  const { vidas, ultima_recarga_vidas } = filas[0];
+  if (vidas >= VIDAS_MAXIMAS) return vidas;
+
+  const ahora = new Date();
+  const ultimaRecarga = new Date(ultima_recarga_vidas);
+  const minutosTranscurridos = Math.floor((ahora.getTime() - ultimaRecarga.getTime()) / 60000);
+  const vidasARecargar = Math.floor(minutosTranscurridos / MINUTOS_POR_RECARGA);
+
+  if (vidasARecargar <= 0) return vidas;
+
+  const vidasFinales = Math.min(VIDAS_MAXIMAS, vidas + vidasARecargar);
+  const minutosConsumidos = vidasARecargar * MINUTOS_POR_RECARGA;
+  const nuevaMarcaDeTiempo = new Date(ultimaRecarga.getTime() + minutosConsumidos * 60000);
+
+  await pool.query(
+    'UPDATE usuarios SET vidas = ?, ultima_recarga_vidas = ? WHERE id = ?',
+    [vidasFinales, nuevaMarcaDeTiempo, usuarioId]
+  );
+
+  return vidasFinales;
+}
+
+// Algoritmo de racha diaria: suma un día si jugó ayer, reinicia si hubo un hueco,
+// y no hace nada si ya había jugado hoy.
+export async function actualizarRachaSiCorresponde(usuarioId: string): Promise<number> {
+  const [filas]: any = await pool.query(
+    `SELECT dias_racha, fecha_ultima_racha, DATEDIFF(CURDATE(), fecha_ultima_racha) as dias_diferencia
+     FROM usuarios WHERE id = ?`,
+    [usuarioId]
+  );
+  if (filas.length === 0) return 0;
+
+  const { dias_racha, fecha_ultima_racha, dias_diferencia } = filas[0];
+
+  let nuevaRacha: number;
+  if (fecha_ultima_racha === null) {
+    nuevaRacha = 1;
+  } else if (dias_diferencia === 0) {
+    return dias_racha;
+  } else if (dias_diferencia === 1) {
+    nuevaRacha = dias_racha + 1;
+  } else {
+    nuevaRacha = 1;
+  }
+
+  await pool.query(
+    'UPDATE usuarios SET dias_racha = ?, fecha_ultima_racha = CURDATE() WHERE id = ?',
+    [nuevaRacha, usuarioId]
+  );
+
+  return nuevaRacha;
+}
+
+// Repara tablas que quedaron de un esquema anterior (p. ej. la etapa preliminar con
+// Prisma/PostgreSQL) y cuyas columnas ya no coinciden con el modelo actual. Al ser tablas
+// derivadas (progreso e intentos), solo se reconstruyen si están vacías; si ya tienen datos
+// se reporta en consola y se dejan intactas para revisión manual.
+async function repararTablaObsoleta(conexion: any, tabla: string, columnaEsperada: string) {
+  try {
+    const [tablaExiste]: any = await conexion.query(
+      `SELECT COUNT(*) as existe FROM information_schema.tables
+       WHERE table_schema = DATABASE() AND table_name = ?`,
+      [tabla]
+    );
+    if (tablaExiste[0].existe === 0) return;
+
+    const [columnas]: any = await conexion.query(
+      `SELECT COUNT(*) as existe FROM information_schema.columns
+       WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?`,
+      [tabla, columnaEsperada]
+    );
+    if (columnas[0].existe > 0) return;
+
+    const [conteo]: any = await conexion.query(`SELECT COUNT(*) as total FROM \`${tabla}\``);
+    if (conteo[0].total === 0) {
+      console.log(`🔧 Reconstruyendo tabla obsoleta '${tabla}' (esquema heredado sin datos)...`);
+      await conexion.query(`DROP TABLE \`${tabla}\``);
+    } else {
+      console.warn(`⚠️ La tabla '${tabla}' tiene un esquema desactualizado y contiene datos; revísala manualmente.`);
+    }
+  } catch (error) {
+    console.error(`Error al verificar el esquema de '${tabla}':`, error);
+  }
+}
 
 export async function inicializarBaseDeDatos() {
   try {
     const conexion = await pool.getConnection();
     console.log('✅ Conexión exitosa a MySQL en contenedor Docker (eduquest_db)');
+
+    await repararTablaObsoleta(conexion, 'progreso_estudiantes', 'estudiante_id');
+    await repararTablaObsoleta(conexion, 'intentos_trivia', 'estudiante_id');
 
     // 1. Tabla usuarios
     await conexion.query(`
@@ -152,6 +257,8 @@ export async function inicializarBaseDeDatos() {
     try { await conexion.query('ALTER TABLE preguntas ADD COLUMN esta_activa BOOLEAN NOT NULL DEFAULT TRUE'); } catch (_) {}
     try { await conexion.query('ALTER TABLE preguntas ADD COLUMN docente_autor_id VARCHAR(36) NULL'); } catch (_) {}
     try { await conexion.query('ALTER TABLE opciones ADD COLUMN numero_orden INT NOT NULL DEFAULT 1'); } catch (_) {}
+    try { await conexion.query('ALTER TABLE usuarios ADD COLUMN ultima_recarga_vidas DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP'); } catch (_) {}
+    try { await conexion.query('ALTER TABLE usuarios ADD COLUMN fecha_ultima_racha DATE NULL'); } catch (_) {}
 
     // Garantizar que las preguntas tengan su materia_id y etapa_academica correctos
     try {

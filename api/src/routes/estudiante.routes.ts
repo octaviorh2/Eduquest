@@ -1,14 +1,16 @@
 import { Router, type Request, type Response } from 'express';
-import { pool } from '../db.js';
+import { pool, recargarVidasSiCorresponde, actualizarRachaSiCorresponde } from '../db.js';
 
 const router = Router();
 
 // Obtener datos del estudiante y progreso de gamificación
 router.get('/estudiante/progreso/:estudianteId', async (req: Request, res: Response) => {
   try {
-    const { estudianteId } = req.params;
+    const estudianteId = String(req.params.estudianteId);
+    await recargarVidasSiCorresponde(estudianteId);
+
     const [usuarios]: any = await pool.query(
-      'SELECT id, nombre, correo, rol, nombre_institucion, experiencia_total, vidas, gemas, dias_racha, etapa_actual FROM usuarios WHERE id = ?',
+      'SELECT id, nombre, correo, rol, nombre_institucion, experiencia_total, vidas, gemas, dias_racha, etapa_actual, ultima_recarga_vidas FROM usuarios WHERE id = ?',
       [estudianteId]
     );
 
@@ -54,30 +56,26 @@ router.get('/estudiante/ruta/:etapa', async (req: Request, res: Response) => {
   }
 });
 
-// Obtener preguntas para jugar un nivel
+// Obtener preguntas para jugar un nivel.
+// No se envía `es_correcta` ni `explicacion_formativa`: ambas revelarían la respuesta
+// antes de tiempo si un estudiante inspecciona la respuesta de red. Se entregan recién
+// al comprobar la respuesta en /estudiante/comprobar-respuesta.
 router.get('/estudiante/trivia-juego/:nivelId', async (req: Request, res: Response) => {
   try {
     const { nivelId } = req.params;
 
     const [preguntas]: any = await pool.query(
-      'SELECT id, nivel_id, materia_id, enunciado, puntos, explicacion_formativa, pista FROM preguntas WHERE nivel_id = ? AND esta_activa = TRUE',
+      'SELECT id, nivel_id, materia_id, enunciado, puntos, pista FROM preguntas WHERE nivel_id = ? AND esta_activa = TRUE',
       [nivelId]
     );
 
     const preguntasConOpciones = await Promise.all(
       preguntas.map(async (p: any) => {
         const [opciones]: any = await pool.query(
-          'SELECT id, texto, es_correcta FROM opciones WHERE pregunta_id = ? ORDER BY RAND()',
+          'SELECT id, texto FROM opciones WHERE pregunta_id = ? ORDER BY RAND()',
           [p.id]
         );
-        return {
-          ...p,
-          opciones: opciones.map((op: any) => ({
-            id: op.id,
-            texto: op.texto,
-            es_correcta: Boolean(op.es_correcta)
-          }))
-        };
+        return { ...p, opciones };
       })
     );
 
@@ -88,10 +86,44 @@ router.get('/estudiante/trivia-juego/:nivelId', async (req: Request, res: Respon
   }
 });
 
+// Validar en el servidor la opción elegida por el estudiante (evita trampas por consola/red)
+router.post('/estudiante/comprobar-respuesta', async (req: Request, res: Response) => {
+  try {
+    const { preguntaId, opcionId } = req.body;
+    if (!preguntaId || !opcionId) {
+      return res.status(400).json({ error: 'Debes indicar la pregunta y la opción seleccionada.' });
+    }
+
+    const [preguntas]: any = await pool.query(
+      'SELECT explicacion_formativa FROM preguntas WHERE id = ?',
+      [preguntaId]
+    );
+    if (preguntas.length === 0) {
+      return res.status(404).json({ error: 'Pregunta no encontrada.' });
+    }
+
+    const [opciones]: any = await pool.query(
+      'SELECT id, es_correcta FROM opciones WHERE pregunta_id = ?',
+      [preguntaId]
+    );
+    const opcionCorrecta = opciones.find((o: any) => Boolean(o.es_correcta));
+    const esCorrecta = Boolean(opcionCorrecta) && opcionCorrecta.id === opcionId;
+
+    res.json({
+      esCorrecta,
+      opcionCorrectaId: opcionCorrecta?.id ?? null,
+      explicacionFormativa: preguntas[0].explicacion_formativa
+    });
+  } catch (error) {
+    console.error('Error al comprobar respuesta:', error);
+    res.status(500).json({ error: 'Error al comprobar la respuesta.' });
+  }
+});
+
 // Guardar resultado de trivia completada
 router.post('/estudiante/completar-trivia', async (req: Request, res: Response) => {
   try {
-    const { estudianteId, nivelId, xpGanada, aprobada, preguntasCorrectas, preguntasTotales } = req.body;
+    const { estudianteId, nivelId, xpGanada, aprobada, preguntasCorrectas, preguntasTotales, vidasPerdidas } = req.body;
 
     if (!estudianteId || !nivelId) {
       return res.status(400).json({ error: 'Datos incompletos para registrar el resultado.' });
@@ -105,14 +137,21 @@ router.post('/estudiante/completar-trivia', async (req: Request, res: Response) 
       [intentoId, estudianteId, nivelId, preguntasCorrectas || 0, preguntasTotales || 0, xpGanada || 0, Boolean(aprobada)]
     );
 
-    // 2. Actualizar XP y racha del usuario
+    // 2. Aplicar recarga pasiva pendiente antes de descontar las vidas perdidas en esta trivia
+    await recargarVidasSiCorresponde(estudianteId);
+
+    // 3. Actualizar XP, gemas y vidas del usuario (las vidas nunca bajan de 0)
     await pool.query(
-      `UPDATE usuarios 
+      `UPDATE usuarios
        SET experiencia_total = experiencia_total + ?,
-           gemas = gemas + ?
+           gemas = gemas + ?,
+           vidas = GREATEST(0, vidas - ?)
        WHERE id = ?`,
-      [Number(xpGanada) || 0, aprobada ? 15 : 5, estudianteId]
+      [Number(xpGanada) || 0, aprobada ? 15 : 5, Math.max(0, Number(vidasPerdidas) || 0), estudianteId]
     );
+
+    // 4. Actualizar racha diaria de aprendizaje
+    await actualizarRachaSiCorresponde(estudianteId);
 
     // 3. Actualizar progreso del nivel
     await pool.query(
@@ -136,6 +175,23 @@ router.post('/estudiante/completar-trivia', async (req: Request, res: Response) 
   } catch (error) {
     console.error('Error al registrar resultado de trivia:', error);
     res.status(500).json({ error: 'Error al registrar el resultado en la base de datos.' });
+  }
+});
+
+// Ranking global de estudiantes por experiencia acumulada
+router.get('/estudiante/ranking', async (req: Request, res: Response) => {
+  try {
+    const [filas]: any = await pool.query(
+      `SELECT id, nombre, nombre_institucion, experiencia_total, dias_racha
+       FROM usuarios
+       WHERE rol = 'ESTUDIANTE'
+       ORDER BY experiencia_total DESC, dias_racha DESC
+       LIMIT 10`
+    );
+    res.json(filas);
+  } catch (error) {
+    console.error('Error al obtener el ranking de estudiantes:', error);
+    res.status(500).json({ error: 'Error al obtener el ranking de estudiantes.' });
   }
 });
 
