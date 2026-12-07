@@ -192,6 +192,15 @@ Ambos servicios correrán en la misma terminal con logs diferenciados por colore
 
 ---
 
+## 📘 Manual de Usuario
+
+¿Ya levantaste el proyecto y quieres saber cómo usarlo (cuentas de prueba, cómo
+jugar, cómo crear preguntas como docente)? Consulta el
+[Manual de Usuario](MANUAL_USUARIO.md), que incluye además cómo cargar datos de
+prueba con `npm run seed:demo --prefix api`.
+
+---
+
 ## 👥 Equipo de Desarrollo y Créditos
 
 * **Proyecto:** EduQuest - Plataforma Web Gamificada
