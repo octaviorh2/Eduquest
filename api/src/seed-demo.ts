@@ -25,6 +25,12 @@ type Nivel = {
   preguntas: Pregunta[];
 };
 
+type Materia = { id: string; nombre: string; icono: string; color: string; descripcion: string };
+
+const MATERIAS: Materia[] = [
+  { id: 'mat-quimica', nombre: 'Química', icono: 'book', color: '#06b6d4', descripcion: 'Estados de la materia, átomos y reacciones químicas.' }
+];
+
 const NIVELES: Nivel[] = [
   // ---------------------------------------------------------------- MATEMÁTICAS
   {
@@ -123,6 +129,146 @@ const NIVELES: Nivel[] = [
           { texto: '0', correcta: false },
           { texto: 'Infinito', correcta: false },
           { texto: 'No existe', correcta: false }
+        ]
+      }
+    ]
+  },
+
+  // Preguntas adicionales para los niveles de Matemáticas ya existentes en la BD real
+  // (niv-inf-01, niv-mat-sec-01, niv-mat-ava-01), para tener varias preguntas por etapa.
+  {
+    id: 'niv-inf-01',
+    materiaId: 'mat-matematicas',
+    etapa: 'INFANTIL',
+    orden: 1,
+    titulo: 'Sumas y Restas Básicas',
+    descripcion: 'Operaciones sencillas de suma y resta con números pequeños.',
+    xp: 20,
+    preguntas: [
+      {
+        id: 'prg-mat-inf-02',
+        enunciado: '¿Cuánto es 10 - 4?',
+        puntos: 10,
+        explicacion: 'Restando 4 unidades a 10 quedan 6.',
+        pista: 'Cuenta hacia atrás desde 10, cuatro veces.',
+        opciones: [
+          { texto: '6', correcta: true },
+          { texto: '5', correcta: false },
+          { texto: '7', correcta: false },
+          { texto: '4', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-mat-inf-03',
+        enunciado: 'Si tienes 3 manzanas y te regalan 2 más, ¿cuántas manzanas tienes en total?',
+        puntos: 10,
+        explicacion: 'Sumando 3 + 2 se obtienen 5 manzanas en total.',
+        pista: 'Junta las manzanas que ya tenías con las nuevas.',
+        opciones: [
+          { texto: '5', correcta: true },
+          { texto: '6', correcta: false },
+          { texto: '4', correcta: false },
+          { texto: '3', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-mat-inf-04',
+        enunciado: '¿Cuál número es mayor: 8 o 5?',
+        puntos: 10,
+        explicacion: '8 es mayor que 5 porque está más adelante al contar.',
+        pista: 'Piensa en cuál dirías después si contaras en voz alta.',
+        opciones: [
+          { texto: '8', correcta: true },
+          { texto: '5', correcta: false },
+          { texto: 'Son iguales', correcta: false },
+          { texto: 'Ninguno', correcta: false }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'niv-mat-sec-01',
+    materiaId: 'mat-matematicas',
+    etapa: 'SECUNDARIA',
+    orden: 1,
+    titulo: 'Fracciones y Porcentajes',
+    descripcion: 'Cálculo de razones y proporciones aplicadas a la vida diaria.',
+    xp: 25,
+    preguntas: [
+      {
+        id: 'prg-mat-sec-04',
+        enunciado: 'Resuelve la ecuación: x + 7 = 15. ¿Cuánto vale x?',
+        puntos: 15,
+        explicacion: 'Despejando x: x = 15 - 7 = 8.',
+        pista: 'Pasa el 7 al otro lado restando.',
+        opciones: [
+          { texto: '8', correcta: true },
+          { texto: '22', correcta: false },
+          { texto: '7', correcta: false },
+          { texto: '9', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-mat-sec-05',
+        enunciado: '¿Cuál es el área de un rectángulo de base 6 cm y altura 4 cm?',
+        puntos: 15,
+        explicacion: 'El área de un rectángulo es base × altura: 6 × 4 = 24 cm².',
+        pista: 'Multiplica los dos lados.',
+        opciones: [
+          { texto: '24 cm²', correcta: true },
+          { texto: '20 cm²', correcta: false },
+          { texto: '10 cm²', correcta: false },
+          { texto: '48 cm²', correcta: false }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'niv-mat-ava-01',
+    materiaId: 'mat-matematicas',
+    etapa: 'AVANZADO',
+    orden: 1,
+    titulo: 'Cálculo Diferencial Básico',
+    descripcion: 'Límites, derivadas y su interpretación como razón de cambio.',
+    xp: 35,
+    preguntas: [
+      {
+        id: 'prg-mat-ava-04',
+        enunciado: '¿Cuál es la integral indefinida de 2x respecto a x?',
+        puntos: 20,
+        explicacion: 'La integral de 2x es x² + C, donde C es la constante de integración.',
+        pista: 'La integral es la operación inversa de la derivada.',
+        opciones: [
+          { texto: 'x² + C', correcta: true },
+          { texto: '2x² + C', correcta: false },
+          { texto: 'x + C', correcta: false },
+          { texto: 'x²/2 + C', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-mat-ava-05',
+        enunciado: '¿Cuál es el valor de sen(90°)?',
+        puntos: 15,
+        explicacion: 'El seno de 90 grados vale exactamente 1.',
+        pista: 'Es el valor máximo que puede tomar la función seno.',
+        opciones: [
+          { texto: '1', correcta: true },
+          { texto: '0', correcta: false },
+          { texto: '-1', correcta: false },
+          { texto: '0.5', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-mat-ava-06',
+        enunciado: 'Según el Teorema Fundamental del Cálculo, ¿qué relación existe entre la derivada y la integral?',
+        puntos: 20,
+        explicacion: 'La derivación y la integración son operaciones inversas entre sí.',
+        pista: 'Una "deshace" lo que hace la otra.',
+        opciones: [
+          { texto: 'Son operaciones inversas', correcta: true },
+          { texto: 'No tienen relación', correcta: false },
+          { texto: 'Son la misma operación', correcta: false },
+          { texto: 'Solo se relacionan en geometría', correcta: false }
         ]
       }
     ]
@@ -229,6 +375,44 @@ const NIVELES: Nivel[] = [
       }
     ]
   },
+  // Preguntas adicionales para redondear los niveles ya existentes de Ciencias Naturales
+  {
+    id: 'niv-cie-inf-01',
+    materiaId: 'mat-ciencias',
+    etapa: 'INFANTIL',
+    orden: 1,
+    titulo: 'Los Sentidos y el Cuerpo Humano',
+    descripcion: 'Conoce los cinco sentidos y las partes principales del cuerpo.',
+    xp: 20,
+    preguntas: [
+      {
+        id: 'prg-cie-inf-04',
+        enunciado: '¿Qué necesitan las plantas para crecer, además de agua y tierra?',
+        puntos: 10,
+        explicacion: 'Las plantas usan la luz del sol para hacer fotosíntesis y crecer.',
+        pista: 'Sale todos los días y nos da calor y luz.',
+        opciones: [
+          { texto: 'Luz del sol', correcta: true },
+          { texto: 'Hielo', correcta: false },
+          { texto: 'Arena', correcta: false },
+          { texto: 'Humo', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-cie-inf-05',
+        enunciado: '¿En qué estado se encuentra el hielo?',
+        puntos: 10,
+        explicacion: 'El hielo es agua en estado sólido.',
+        pista: 'Es duro y frío al tocarlo.',
+        opciones: [
+          { texto: 'Sólido', correcta: true },
+          { texto: 'Líquido', correcta: false },
+          { texto: 'Gaseoso', correcta: false },
+          { texto: 'Plasma', correcta: false }
+        ]
+      }
+    ]
+  },
   // Una pregunta más para redondear el nivel de Secundaria ya existente (niv-sec-01)
   {
     id: 'niv-sec-01',
@@ -250,6 +434,223 @@ const NIVELES: Nivel[] = [
           { texto: 'Segunda Ley (Fuerza = Masa x Aceleración)', correcta: false },
           { texto: 'Tercera Ley (Acción y Reacción)', correcta: false },
           { texto: 'Ley de Gravitación Universal', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-cie-sec-05',
+        enunciado: '¿Cuál es la unidad de medida de la fuerza en el Sistema Internacional?',
+        puntos: 15,
+        explicacion: 'La fuerza se mide en Newtons (N), en honor a Isaac Newton.',
+        pista: 'Lleva el mismo apellido que el científico de las leyes del movimiento.',
+        opciones: [
+          { texto: 'Newton', correcta: true },
+          { texto: 'Joule', correcta: false },
+          { texto: 'Vatio', correcta: false },
+          { texto: 'Pascal', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-cie-sec-06',
+        enunciado: 'Según la Ley de Gravitación Universal, ¿de qué depende la fuerza de atracción entre dos cuerpos?',
+        puntos: 15,
+        explicacion: 'La fuerza gravitacional depende de la masa de los cuerpos y de la distancia entre ellos.',
+        pista: 'Piensa en qué tan "pesados" son y qué tan lejos están.',
+        opciones: [
+          { texto: 'Su masa y la distancia entre ellos', correcta: true },
+          { texto: 'Su color', correcta: false },
+          { texto: 'Su temperatura', correcta: false },
+          { texto: 'Su velocidad de rotación', correcta: false }
+        ]
+      }
+    ]
+  },
+
+  // --------------------------------------------------------------------- QUÍMICA
+  {
+    id: 'niv-qui-inf-01',
+    materiaId: 'mat-quimica',
+    etapa: 'INFANTIL',
+    orden: 1,
+    titulo: 'Estados de la Materia',
+    descripcion: 'Sólido, líquido y gaseoso: cómo cambia la materia a nuestro alrededor.',
+    xp: 20,
+    preguntas: [
+      {
+        id: 'prg-qui-inf-01',
+        enunciado: '¿En qué estado se encuentra el agua cuando se congela?',
+        puntos: 10,
+        explicacion: 'Al congelarse, el agua pasa de líquido a sólido: se convierte en hielo.',
+        pista: 'Es lo mismo que forma un cubito en el congelador.',
+        opciones: [
+          { texto: 'Sólido', correcta: true },
+          { texto: 'Líquido', correcta: false },
+          { texto: 'Gaseoso', correcta: false },
+          { texto: 'Plasma', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-inf-02',
+        enunciado: '¿Qué le pasa al hielo cuando lo dejas un rato al sol?',
+        puntos: 10,
+        explicacion: 'El calor hace que el hielo se derrita y vuelva a ser agua líquida.',
+        pista: 'El calor lo hace cambiar de forma.',
+        opciones: [
+          { texto: 'Se derrite y se vuelve líquido', correcta: true },
+          { texto: 'Se vuelve más duro', correcta: false },
+          { texto: 'Desaparece sin dejar nada', correcta: false },
+          { texto: 'Se vuelve de otro color', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-inf-03',
+        enunciado: '¿En qué estado está el aire que respiramos?',
+        puntos: 10,
+        explicacion: 'El aire es una mezcla de gases, por eso está en estado gaseoso.',
+        pista: 'No lo podemos ver ni agarrar con las manos.',
+        opciones: [
+          { texto: 'Gaseoso', correcta: true },
+          { texto: 'Sólido', correcta: false },
+          { texto: 'Líquido', correcta: false },
+          { texto: 'Congelado', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-inf-04',
+        enunciado: 'Si mezclas agua con colorante de comida, ¿qué obtienes?',
+        puntos: 10,
+        explicacion: 'Obtienes una mezcla: agua de color, sin que el agua deje de ser agua.',
+        pista: 'El agua sigue siendo agua, solo cambia de apariencia.',
+        opciones: [
+          { texto: 'Una mezcla: agua de color', correcta: true },
+          { texto: 'Un nuevo elemento químico', correcta: false },
+          { texto: 'Hielo', correcta: false },
+          { texto: 'Vapor', correcta: false }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'niv-qui-sec-01',
+    materiaId: 'mat-quimica',
+    etapa: 'SECUNDARIA',
+    orden: 1,
+    titulo: 'Átomos y la Tabla Periódica',
+    descripcion: 'Estructura del átomo, elementos y símbolos químicos.',
+    xp: 25,
+    preguntas: [
+      {
+        id: 'prg-qui-sec-01',
+        enunciado: '¿Cuál partícula del átomo tiene carga positiva?',
+        puntos: 15,
+        explicacion: 'El protón tiene carga positiva y se encuentra en el núcleo del átomo.',
+        pista: 'Está en el núcleo, junto con el neutrón.',
+        opciones: [
+          { texto: 'Protón', correcta: true },
+          { texto: 'Electrón', correcta: false },
+          { texto: 'Neutrón', correcta: false },
+          { texto: 'Fotón', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-sec-02',
+        enunciado: '¿Cuál es el símbolo químico del oxígeno?',
+        puntos: 15,
+        explicacion: 'El símbolo químico del oxígeno en la tabla periódica es "O".',
+        pista: 'Es la primera letra de su nombre en español.',
+        opciones: [
+          { texto: 'O', correcta: true },
+          { texto: 'Ox', correcta: false },
+          { texto: 'Og', correcta: false },
+          { texto: 'H', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-sec-03',
+        enunciado: '¿Qué partícula del átomo tiene carga negativa y se mueve alrededor del núcleo?',
+        puntos: 15,
+        explicacion: 'El electrón tiene carga negativa y orbita alrededor del núcleo atómico.',
+        pista: 'Es la partícula más ligera de las tres principales.',
+        opciones: [
+          { texto: 'Electrón', correcta: true },
+          { texto: 'Protón', correcta: false },
+          { texto: 'Neutrón', correcta: false },
+          { texto: 'Núcleo', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-sec-04',
+        enunciado: '¿Cómo se llama la representación de una sustancia usando símbolos, como H₂O para el agua?',
+        puntos: 15,
+        explicacion: 'Esa representación se llama fórmula química: indica qué elementos y en qué cantidad forman la sustancia.',
+        pista: 'Combina letras y números pequeños (subíndices).',
+        opciones: [
+          { texto: 'Fórmula química', correcta: true },
+          { texto: 'Ecuación física', correcta: false },
+          { texto: 'Tabla periódica', correcta: false },
+          { texto: 'Número atómico', correcta: false }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'niv-qui-ava-01',
+    materiaId: 'mat-quimica',
+    etapa: 'AVANZADO',
+    orden: 1,
+    titulo: 'Reacciones Químicas y Estequiometría',
+    descripcion: 'Balanceo de ecuaciones, el mol, pH y tipos de reacciones.',
+    xp: 35,
+    preguntas: [
+      {
+        id: 'prg-qui-ava-01',
+        enunciado: 'En la reacción balanceada 2H₂ + O₂ → 2H₂O, ¿cuántos átomos de hidrógeno hay en los reactivos?',
+        puntos: 15,
+        explicacion: '2H₂ significa 2 moléculas de H₂, cada una con 2 átomos de hidrógeno: 2 × 2 = 4 átomos.',
+        pista: 'Multiplica el coeficiente por el subíndice del hidrógeno.',
+        opciones: [
+          { texto: '4', correcta: true },
+          { texto: '2', correcta: false },
+          { texto: '6', correcta: false },
+          { texto: '8', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-ava-02',
+        enunciado: '¿Qué unidad se usa en química para medir la cantidad de sustancia?',
+        puntos: 15,
+        explicacion: 'El mol es la unidad del Sistema Internacional para la cantidad de sustancia.',
+        pista: 'Equivale al número de Avogadro de partículas.',
+        opciones: [
+          { texto: 'Mol', correcta: true },
+          { texto: 'Litro', correcta: false },
+          { texto: 'Gramo', correcta: false },
+          { texto: 'Newton', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-ava-03',
+        enunciado: 'Una solución con pH menor a 7 se considera...',
+        puntos: 20,
+        explicacion: 'Un pH menor a 7 indica que la solución es ácida; mayor a 7 es básica; igual a 7 es neutra.',
+        pista: 'El vinagre y el jugo de limón tienen este tipo de pH.',
+        opciones: [
+          { texto: 'Ácida', correcta: true },
+          { texto: 'Básica', correcta: false },
+          { texto: 'Neutra', correcta: false },
+          { texto: 'Radiactiva', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-qui-ava-04',
+        enunciado: '¿Cómo se llama una reacción química que libera calor hacia el entorno?',
+        puntos: 20,
+        explicacion: 'Una reacción exotérmica libera energía (calor) al entorno durante el proceso.',
+        pista: 'El prefijo "exo-" significa "hacia afuera".',
+        opciones: [
+          { texto: 'Exotérmica', correcta: true },
+          { texto: 'Endotérmica', correcta: false },
+          { texto: 'Catalítica', correcta: false },
+          { texto: 'Isotérmica', correcta: false }
         ]
       }
     ]
@@ -303,6 +704,32 @@ const NIVELES: Nivel[] = [
           { texto: 'Un rectángulo', correcta: false },
           { texto: 'Una estrella', correcta: false }
         ]
+      },
+      {
+        id: 'prg-prog-inf-04',
+        enunciado: '¿Qué hacemos cuando queremos repetir el mismo paso varias veces en un algoritmo?',
+        puntos: 10,
+        explicacion: 'Usamos un ciclo (o bucle), que repite un conjunto de instrucciones varias veces.',
+        pista: 'Es una palabra relacionada con "dar vueltas".',
+        opciones: [
+          { texto: 'Usamos un ciclo (bucle)', correcta: true },
+          { texto: 'Usamos un color', correcta: false },
+          { texto: 'Usamos una impresora', correcta: false },
+          { texto: 'Lo borramos', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-prog-inf-05',
+        enunciado: 'Si un robot debe girar a la derecha SOLO cuando hay una pared frente a él, ¿qué tipo de instrucción necesita?',
+        puntos: 10,
+        explicacion: 'Necesita una instrucción condicional (si... entonces...), que decide qué hacer según una condición.',
+        pista: 'Depende de si se cumple o no una condición.',
+        opciones: [
+          { texto: 'Una condicional (si... entonces...)', correcta: true },
+          { texto: 'Un ciclo infinito', correcta: false },
+          { texto: 'Una variable', correcta: false },
+          { texto: 'Un apagado total', correcta: false }
+        ]
       }
     ]
   },
@@ -353,6 +780,32 @@ const NIVELES: Nivel[] = [
           { texto: 'Solo al iniciar el programa', correcta: false },
           { texto: 'Cuando hay un error de sintaxis', correcta: false }
         ]
+      },
+      {
+        id: 'prg-prog-sec-04',
+        enunciado: '¿Qué tipo de dato usarías para guardar el nombre de una persona, como "Ana"?',
+        puntos: 10,
+        explicacion: 'El texto se guarda en una cadena de caracteres, comúnmente llamada "string".',
+        pista: 'Es una secuencia de letras entre comillas.',
+        opciones: [
+          { texto: 'Cadena de texto (string)', correcta: true },
+          { texto: 'Número entero', correcta: false },
+          { texto: 'Booleano', correcta: false },
+          { texto: 'Arreglo vacío', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-prog-sec-05',
+        enunciado: '¿Qué estructura de control repite un bloque de código un número exacto de veces usando un contador?',
+        puntos: 15,
+        explicacion: 'El ciclo "for" es ideal cuando se conoce de antemano cuántas veces se debe repetir algo.',
+        pista: 'Es distinto del "while" porque ya sabes cuántas vueltas vas a dar.',
+        opciones: [
+          { texto: 'for', correcta: true },
+          { texto: 'if', correcta: false },
+          { texto: 'function', correcta: false },
+          { texto: 'class', correcta: false }
+        ]
       }
     ]
   },
@@ -389,6 +842,45 @@ const NIVELES: Nivel[] = [
           { texto: 'Lista enlazada', correcta: false },
           { texto: 'Arreglo sin ordenar', correcta: false },
           { texto: 'Pila', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-prog-ava-04',
+        enunciado: '¿Cuál es la complejidad temporal de buscar un elemento con búsqueda binaria en un arreglo ordenado?',
+        puntos: 15,
+        explicacion: 'La búsqueda binaria descarta la mitad de los elementos en cada paso, dando complejidad O(log N).',
+        pista: 'Cada paso divide el espacio de búsqueda a la mitad.',
+        opciones: [
+          { texto: 'O(log N)', correcta: true },
+          { texto: 'O(N)', correcta: false },
+          { texto: 'O(N²)', correcta: false },
+          { texto: 'O(1)', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-prog-ava-05',
+        enunciado: 'En una función recursiva, ¿qué parte detiene las llamadas sucesivas para evitar un bucle infinito?',
+        puntos: 15,
+        explicacion: 'El caso base es la condición que detiene la recursión cuando ya no es necesario seguir llamando a la función.',
+        pista: 'Sin ella, la función se llamaría a sí misma para siempre.',
+        opciones: [
+          { texto: 'El caso base', correcta: true },
+          { texto: 'El valor de retorno', correcta: false },
+          { texto: 'El nombre de la función', correcta: false },
+          { texto: 'El primer parámetro', correcta: false }
+        ]
+      },
+      {
+        id: 'prg-prog-ava-06',
+        enunciado: '¿Cuál es la complejidad en el peor caso del algoritmo QuickSort?',
+        puntos: 20,
+        explicacion: 'En el peor caso (pivotes mal elegidos repetidamente), QuickSort tiene complejidad O(N²).',
+        pista: 'En promedio es O(N log N), pero el peor caso es peor.',
+        opciones: [
+          { texto: 'O(N²)', correcta: true },
+          { texto: 'O(N log N)', correcta: false },
+          { texto: 'O(log N)', correcta: false },
+          { texto: 'O(1)', correcta: false }
         ]
       }
     ]
@@ -838,6 +1330,17 @@ interface EstudianteDemo {
   racha: number;
 }
 
+interface DocenteDemo {
+  id: string;
+  nombre: string;
+  correo: string;
+  institucion: string;
+}
+
+const DOCENTES: DocenteDemo[] = [
+  { id: 'usr-demo-docente', nombre: 'Camila Fernández', correo: 'camila.fernandez@demo.eduquest.com', institucion: 'Colegio San Martín' }
+];
+
 const ESTUDIANTES: EstudianteDemo[] = [
   { id: 'usr-demo-sofia', nombre: 'Sofia Gómez', correo: 'sofia.gomez@demo.eduquest.com', institucion: 'Colegio San Martín', etapa: 'INFANTIL', xp: 180, vidas: 5, gemas: 60, racha: 4 },
   { id: 'usr-demo-mateo', nombre: 'Mateo Rodríguez', correo: 'mateo.rodriguez@demo.eduquest.com', institucion: 'Universidad Nacional', etapa: 'AVANZADO', xp: 420, vidas: 4, gemas: 150, racha: 9 },
@@ -846,6 +1349,17 @@ const ESTUDIANTES: EstudianteDemo[] = [
   { id: 'usr-demo-isabella', nombre: 'Isabella Ramírez', correo: 'isabella.ramirez@demo.eduquest.com', institucion: 'Universidad Nacional', etapa: 'AVANZADO', xp: 95, vidas: 5, gemas: 30, racha: 12 },
   { id: 'usr-demo-juan', nombre: 'Juan Martínez', correo: 'juan.martinez@demo.eduquest.com', institucion: 'Colegio Sagrado Corazón', etapa: 'INFANTIL', xp: 60, vidas: 2, gemas: 20, racha: 1 }
 ];
+
+async function sembrarMaterias() {
+  for (const materia of MATERIAS) {
+    await pool.query(
+      `INSERT IGNORE INTO materias (id, nombre, descripcion, icono, color)
+       VALUES (?, ?, ?, ?, ?)`,
+      [materia.id, materia.nombre, materia.descripcion, materia.icono, materia.color]
+    );
+  }
+  console.log(`✅ Materias de prueba sembradas (${MATERIAS.length} revisadas, ej. Química).`);
+}
 
 async function sembrarNiveles() {
   for (const nivel of NIVELES) {
@@ -896,10 +1410,25 @@ async function sembrarEstudiantes() {
   console.log(`✅ ${ESTUDIANTES.length} estudiantes de prueba sembrados (contraseña para todos: "estudiante123").`);
 }
 
+async function sembrarDocentes() {
+  const contrasenaHash = await bcrypt.hash('docente123', 10);
+
+  for (const doc of DOCENTES) {
+    await pool.query(
+      `INSERT IGNORE INTO usuarios (id, nombre, correo, contrasena_hash, rol, nombre_institucion)
+       VALUES (?, ?, ?, ?, 'DOCENTE', ?)`,
+      [doc.id, doc.nombre, doc.correo, contrasenaHash, doc.institucion]
+    );
+  }
+  console.log(`✅ ${DOCENTES.length} docente(s) de prueba sembrado(s) (contraseña: "docente123").`);
+}
+
 async function main() {
   await limpiarPreguntaDePrueba();
+  await sembrarMaterias();
   await sembrarNiveles();
   await sembrarEstudiantes();
+  await sembrarDocentes();
   await pool.end();
 }
 

@@ -21,9 +21,12 @@ y frontend en `http://localhost:5173`).
 ## 🌱 Datos de Prueba (Seed)
 
 El proyecto incluye un script para poblar la base de datos con contenido de
-demostración: estudiantes de prueba, y preguntas/niveles para **las 6 materias y
-las 3 etapas académicas** (Infantil, Secundaria y Avanzado), de modo que al entrar
-siempre haya algo para jugar sin importar qué materia o etapa elijas.
+demostración: estudiantes y un docente de prueba, y preguntas/niveles para
+**las 7 materias y las 3 etapas académicas** (Infantil, Secundaria y Avanzado),
+de modo que al entrar siempre haya algo para jugar sin importar qué materia o
+etapa elijas. Matemáticas, Ciencias Naturales, Programación y Algoritmos y
+Química tienen varias preguntas por etapa (4 a 6) para poder hacer pruebas más
+largas.
 
 Para ejecutarlo (con el contenedor de MySQL ya corriendo):
 
@@ -54,11 +57,16 @@ experiencia, vidas, gemas y racha variadas (para que el ranking se vea poblado):
 > Todas comparten la misma contraseña (`estudiante123`) solo para facilitar las
 > pruebas; en un entorno real cada quien usaría la suya.
 
-Para una cuenta de **docente**, no hay una de prueba con contraseña conocida (las
-que ya existen en la base de datos se crearon antes y su contraseña no quedó
-registrada en ningún lado por seguridad). Simplemente **regístrate como docente**
-desde la pantalla de inicio — toma menos de un minuto y se explica en la siguiente
-sección.
+También hay una cuenta de **docente** de prueba, ya con materias y preguntas
+cargadas (ideal para mostrar el panel docente sin tener que crear nada):
+
+| Nombre | Correo | Contraseña | Institución |
+|---|---|---|---|
+| Camila Fernández | `camila.fernandez@demo.eduquest.com` | `docente123` | Colegio San Martín |
+
+Si prefieres una cuenta propia, también puedes **registrarte como docente**
+desde la pantalla de inicio — toma menos de un minuto y se explica en la
+siguiente sección.
 
 ---
 
@@ -86,8 +94,8 @@ En la parte superior ves, de izquierda a derecha:
 1. En "Zona de Aprendizaje" elige **Infantil**, **Secundaria** o **Avanzado**.
 2. Debajo verás una tarjeta por cada materia con niveles disponibles para esa
    etapa (hoy: Matemáticas, Ciencias Naturales, Programación y Algoritmos,
-   Historia Universal, Robótica y Mecatrónica, y las materias que cree cada
-   docente).
+   Química, Historia Universal, Robótica y Mecatrónica, y las materias que cree
+   cada docente).
 3. Pulsa **"JUGAR TRIVIA"** en el nivel que quieras resolver.
 
 ### 4. Jugar una trivia
